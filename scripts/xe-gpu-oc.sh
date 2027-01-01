@@ -23,7 +23,7 @@ DEV="/sys/bus/pci/devices/$GPU"
 OC="$DEV/tile0/gt0/oc/vf_curve"
 MS="$DEV/tile0/gt0/oc/mem_speed"
 TL="$DEV/tile0/gt0/oc/temp_limit"
-NPTS=85
+NPTS=0                           # VF points; set by save_stock from the live curve
 VMIN=400
 VMAX=1200
 MEM_MIN=14000
@@ -47,11 +47,27 @@ wake(){ echo on > "$DEV/power/control" 2>/dev/null || true; }
 
 read_curve(){ cat "$OC"; }
 
+# Snapshot the stock curve before the first write, and set NPTS from it.
+# The point count comes from the driver, never from a constant here: older
+# xe_gt_oc builds expose 85 points, v1.1.1+ exposes 86 (issue #4).
 save_stock(){
-  [ -f "$STOCK" ] && return 0
-  mkdir -p "$STOCKDIR"; read_curve > "$STOCK"
-  [ "$(wc -l < "$STOCK")" -eq "$NPTS" ] || { rm -f "$STOCK"; die "stock read incomplete"; }
-  echo "saved stock curve -> $STOCK"
+  local live have
+  live="$(read_curve)" || die "cannot read the VF curve ($OC) - the driver/firmware rejected the read"
+  NPTS="$(awk 'NF!=2 || $1!=NR-1 || $2!~/^[0-9]+$/ {bad=1} END{print bad ? 0 : NR}' <<<"$live")"
+  (( NPTS > 0 )) || die "unexpected VF curve data from $OC (see 'xe-gpu-oc read')"
+  mkdir -p "$STOCKDIR"
+  if [ -s "$STOCK" ]; then
+    # Saved under a driver exposing fewer points: every write is bounded by the
+    # saved count, so the extra live points are still stock - append them.
+    have="$(wc -l < "$STOCK")"
+    (( have < NPTS )) || return 0
+    { cat "$STOCK"; tail -n +"$((have+1))" <<<"$live"; } > "$STOCK.tmp"
+    mv "$STOCK.tmp" "$STOCK"
+    echo "extended stock curve from $have to $NPTS points -> $STOCK"
+    return 0
+  fi
+  printf '%s\n' "$live" > "$STOCK.tmp"; mv "$STOCK.tmp" "$STOCK"
+  echo "saved stock curve ($NPTS points) -> $STOCK"
 }
 
 # update one key in the conf, preserving the others

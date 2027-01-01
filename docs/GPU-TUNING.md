@@ -19,6 +19,8 @@ Persistent config: `/etc/xe-gpu-tune.conf` (applied at boot by `xe-gpu-tune.serv
   heat/noise/power under load, at some peak-perf cost. You can't exceed `rp0`.
 - **`--power-w` (watts)** — package power cap (`power1_cap`; default 200 W, crit 400 W). Lowering it
   (e.g. 150 W) is the most effective single lever for a cooler/quieter sustained-AI card.
+  The driver clamps requests to the board's firmware default, so this can lower the cap but not
+  raise it past stock (e.g. a 190 W B580 stays at 190 W when asked for 220 W).
 
 ## Which sysfs it uses
 - Clocks: `/sys/class/drm/cardN/device/tile0/gt0/freq0/{min,max,cur,rp0,rpn,rpe}_freq` (MHz)

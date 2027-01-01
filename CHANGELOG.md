@@ -2,6 +2,19 @@
 
 All notable changes to this project. Dates are ISO (UTC).
 
+## Unreleased
+
+### Fixed
+- **`xe-gpu oc offset|set|curve|profile load` failed with "stock read incomplete"
+  on fresh installs.** v1.1.1 moved the driver to 86 VF points but
+  `xe-gpu-oc.sh` still required exactly 85. The count is now taken from the live
+  curve. This was not B580-specific; it also made the GUI's custom curve fail and
+  left point 85 at stock for upgraded installs, whose saved 85-point stock curve
+  is now extended automatically. (#4)
+- **`xe-gpu-tune set --power-w` reported the requested cap, not the applied one.**
+  The `xe` driver clamps to the board's firmware default (190 W on the B580 in
+  #4); the accepted value is now printed, with a note when it is lower. (#4)
+
 ## v1.1.2 - 2026-07-09
 
 ### Fixed
