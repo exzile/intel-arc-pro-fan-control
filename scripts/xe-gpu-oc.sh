@@ -107,9 +107,9 @@ cmd_offset(){ # $1 ABSOLUTE mV offset from stock (idempotent); $2 = optional max
 cmd_set(){ # $1 index $2 mV (per-point, custom mode)
   need_root
   local i="$1" mv="$2"
+  wake; have_oc; save_stock        # sets NPTS, so it must precede the index check
   [[ "$i" =~ ^[0-9]+$ ]] && (( i < NPTS )) || die "index 0..$((NPTS-1))"
   (( mv >= VMIN && mv <= VMAX )) || die "voltage must be ${VMIN}..${VMAX} mV"
-  wake; have_oc; save_stock
   echo "$i $mv" > "$OC"; read_curve > "$APPLIED"; persist_kv VOLTAGE_OFFSET custom
   echo "set point #$i = ${mv}mV (persisted)."
 }
