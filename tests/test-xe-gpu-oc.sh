@@ -37,6 +37,11 @@ check "85-point stock file: point 85 moved" last_is "85 1055"
 
 setup 86 0; check "curve accepts index 85" oc curve 0:700 85:1035
 setup 86 0; check "curve rejects index 86" oc_fails curve 86:1035
+setup 86 0; check "set accepts index 85" oc set 85 1035
+check "set moved point 85" last_is "85 1035"
+check "set saved stock first" stock_is 86
+setup 86 0; check "set rejects index 86" oc_fails set 86 1035
+check "set rejects out-of-range voltage" oc_fails set 60 1300
 setup 86 0; : > "$STOCK"; oc offset 30; check "empty stock file is replaced" stock_is 86
 setup 86 0; : > "$OC"; check "empty live curve is refused" oc_fails offset 30
 check "refusal leaves no stock file" [ ! -e "$STOCK" ]
