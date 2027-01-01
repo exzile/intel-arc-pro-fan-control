@@ -43,7 +43,14 @@ show() {
   [ -e "$GT/power_profile" ] && echo "profile: $(rd $GT/power_profile)   (writable: base | power_saving)"
 }
 
-set_power_w() { [ -n "$HW" ] && [ -e "$HW/power1_cap" ] && echo $(( $1 * 1000000 )) > "$HW/power1_cap" && echo "  power cap -> ${1} W"; }
+set_power_w() {
+  [ -n "$HW" ] && [ -e "$HW/power1_cap" ] || return 1
+  echo $(( $1 * 1000000 )) > "$HW/power1_cap" || return 1
+  # the driver silently clamps to the board's firmware limit: report what was accepted
+  local got=$(( $(rd "$HW/power1_cap") / 1000000 ))
+  echo "  power cap -> ${got} W"
+  [ "$got" -ge "$1" ] || echo "  note: requested ${1} W, but this card's firmware limits the cap to ${got} W" >&2
+}
 set_clk_min() { echo "$1" > "$GT/min_freq" && echo "  min clock -> ${1} MHz"; }
 set_clk_max() { echo "$1" > "$GT/max_freq" && echo "  max clock -> ${1} MHz"; }
 set_profile() { [ -e "$GT/power_profile" ] && echo "$1" > "$GT/power_profile" && echo "  power profile -> ${1}"; }
